@@ -19,7 +19,7 @@ namespace YkuratMotorShop
             miProducts.Enabled = Session.IsAdmin; // Admin only
 
             var miCustomers = new ToolStripMenuItem("Customers");
-            miCustomers.Click += (s, e) => MessageBox.Show("Customers screen: coming soon.");
+            miCustomers.Click += (s, e) => ShowChild<CustomersForm>();
 
             var miPos = new ToolStripMenuItem("POS / Sales");
             miPos.Click += (s, e) => MessageBox.Show("POS screen: coming soon.");
@@ -33,13 +33,13 @@ namespace YkuratMotorShop
         }
 
         /// <summary>Opens a screen once; if already open, just brings it forward.</summary>
-        private void ShowChild<T>() where T : Form, new()
+        private void ShowChild<CustomerForm>() where CustomerForm : Form, new()
         {
             foreach (Form f in MdiChildren)
             {
-                if (f is T) { f.Activate(); return; }
+                if (f is CustomerForm) { f.Activate(); return; }
             }
-            var child = new T();
+            var child = new CustomerForm();
             child.MdiParent = this;
             child.Show();
         }
