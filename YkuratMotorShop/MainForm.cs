@@ -1,5 +1,4 @@
 using System;
-<<<<<<< HEAD
 using System.Collections.Generic;
 using System.Data;
 using System.Drawing;
@@ -7,13 +6,10 @@ using System.Drawing.Drawing2D;
 using System.Drawing.Text;
 using System.IO;
 using System.Linq;
-=======
->>>>>>> 7f7f7a052315859f3b95432733e128ad3ccc0346
 using System.Windows.Forms;
 
 namespace YkuratMotorShop
 {
-<<<<<<< HEAD
     public class MainForm : Form
     {
         public bool LoggedOut { get; private set; }
@@ -27,7 +23,6 @@ namespace YkuratMotorShop
         private Form? _activeChild;
         private Image? _logoImage;
 
-        // Dark Obsidian + Crimson Palette (matches your reference)
         private readonly Color _bgCanvas = Color.FromArgb(13, 11, 12);
         private readonly Color _bgPanel = Color.FromArgb(18, 15, 16);
         private readonly Color _bgCard = Color.FromArgb(24, 20, 22);
@@ -51,7 +46,11 @@ namespace YkuratMotorShop
 
             LoadLogo();
             BuildLayout();
-            ShowDashboard();
+
+            if (Session.IsAdmin)
+                ShowDashboard();
+            else
+                OpenChildForm(new PosForm(), "Cashier  /  POS & Checkout");
         }
 
         private void LoadLogo()
@@ -78,7 +77,6 @@ namespace YkuratMotorShop
 
         private void BuildLayout()
         {
-            // 1. Left Dark Sidebar
             _sidebar = new Panel
             {
                 Dock = DockStyle.Left,
@@ -91,7 +89,6 @@ namespace YkuratMotorShop
                 e.Graphics.DrawLine(pen, _sidebar.Width - 1, 0, _sidebar.Width - 1, _sidebar.Height);
             };
 
-            // Top User & Brand Header
             var pnlBrand = new Panel
             {
                 Dock = DockStyle.Top,
@@ -121,11 +118,10 @@ namespace YkuratMotorShop
 
                 TextRenderer.DrawText(g, "YKURAT", new Font("Segoe UI", 13.5f, FontStyle.Bold),
                     new Point(78, 22), _textPrimary);
-                TextRenderer.DrawText(g, Session.FullName ?? "Administrator", new Font("Segoe UI", 8.5f),
+                TextRenderer.DrawText(g, Session.FullName ?? "Staff", new Font("Segoe UI", 8.5f),
                     new Point(79, 47), _textMuted);
             };
 
-            // Navigation Links
             var pnlNav = new Panel
             {
                 Dock = DockStyle.Fill,
@@ -134,22 +130,41 @@ namespace YkuratMotorShop
 
             pnlNav.Controls.Add(new Label
             {
-                Text = "DASHBOARDS",
+                Text = Session.IsAdmin ? "ADMIN PORTAL" : "CASHIER PORTAL",
                 Location = new Point(22, 12),
                 AutoSize = true,
                 ForeColor = Color.FromArgb(105, 98, 104),
                 Font = new Font("Segoe UI", 8f, FontStyle.Bold)
             });
 
-            var btnDashboard = CreateNavButton("  Dashboard", 38, () => ShowDashboard());
-            _btnPosNav = CreateNavButton("  POS / Sales", 90, () => OpenChildForm(new PosForm(), "Dashboard  /  POS & Checkout"));
-            var btnProducts = CreateNavButton("  Inventory", 142, () => OpenChildForm(new ProductsForm(), "Dashboard  /  Products & Inventory"));
-            var btnCustomers = CreateNavButton("  Customers", 194, () => OpenChildForm(new CustomersForm(), "Dashboard  /  Customer Directory"));
+            if (Session.IsAdmin)
+            {
+                var btnDashboard = CreateNavButton("  Dashboard", 38, () => ShowDashboard());
+                _btnPosNav = CreateNavButton("  POS / Sales", 90, () => OpenChildForm(new PosForm(), "Dashboard  /  POS & Checkout"));
+                var btnProducts = CreateNavButton("  Inventory", 142, () => OpenChildForm(new ProductsForm(), "Dashboard  /  Products & Inventory"));
+                var btnCustomers = CreateNavButton("  Customers", 194, () => OpenChildForm(new CustomersForm(), "Dashboard  /  Customer Directory"));
 
-            pnlNav.Controls.AddRange(new Control[] { btnDashboard, _btnPosNav, btnProducts, btnCustomers });
-            SetActiveButton(btnDashboard);
+                pnlNav.Controls.AddRange(new Control[] { btnDashboard, _btnPosNav, btnProducts, btnCustomers });
+                SetActiveButton(btnDashboard);
+            }
+            else
+            {
+                _btnPosNav = CreateNavButton("  POS / Sales", 38, () => OpenChildForm(new PosForm(), "Cashier  /  POS & Checkout"));
+                var btnCustomers = CreateNavButton("  Customers", 90, () => OpenChildForm(new CustomersForm(), "Cashier  /  Customer Directory"));
 
-            // Bottom Footer (Role Badge + Sign Out)
+                var lblRestricted = new Label
+                {
+                    Text = "Dashboard & Inventory\nare restricted to Admin.",
+                    Location = new Point(22, 156),
+                    Size = new Size(204, 40),
+                    ForeColor = Color.FromArgb(110, 104, 110),
+                    Font = new Font("Segoe UI", 8.2f, FontStyle.Italic)
+                };
+
+                pnlNav.Controls.AddRange(new Control[] { _btnPosNav, btnCustomers, lblRestricted });
+                SetActiveButton(_btnPosNav);
+            }
+
             var pnlFooter = new Panel
             {
                 Dock = DockStyle.Bottom,
@@ -164,10 +179,10 @@ namespace YkuratMotorShop
 
             pnlFooter.Controls.Add(new Label
             {
-                Text = $"●  {Session.Role ?? "Admin"} Account",
+                Text = $"●  {Session.Role ?? "Cashier"} Access",
                 Location = new Point(20, 14),
                 AutoSize = true,
-                ForeColor = _emerald,
+                ForeColor = Session.IsAdmin ? _emerald : Color.FromArgb(250, 204, 21),
                 Font = new Font("Segoe UI", 8.5f, FontStyle.Bold)
             });
 
@@ -202,7 +217,6 @@ namespace YkuratMotorShop
             _sidebar.Controls.Add(pnlFooter);
             _sidebar.Controls.Add(pnlBrand);
 
-            // 2. Top Dark Breadcrumb Bar
             _topBar = new Panel
             {
                 Dock = DockStyle.Top,
@@ -217,33 +231,19 @@ namespace YkuratMotorShop
 
             _lblBreadcrumb = new Label
             {
-                Text = "Dashboard  /  Overview",
+                Text = Session.IsAdmin ? "Dashboard  /  Overview" : "Cashier  /  POS & Checkout",
                 Location = new Point(24, 18),
                 AutoSize = true,
                 ForeColor = _textPrimary,
                 Font = new Font("Segoe UI", 10.5f, FontStyle.Bold)
             };
 
-            var btnRefresh = new Button
-            {
-                Text = "↻ Refresh",
-                Dock = DockStyle.Right,
-                Width = 100,
-                FlatStyle = FlatStyle.Flat,
-                BackColor = _bgPanel,
-                ForeColor = _textMuted,
-                Font = new Font("Segoe UI", 9f, FontStyle.Bold),
-                Cursor = Cursors.Hand
-            };
-            btnRefresh.FlatAppearance.BorderSize = 0;
-            btnRefresh.FlatAppearance.MouseOverBackColor = _bgCard;
-            btnRefresh.Click += (_, _) => { if (_activeChild == null) ShowDashboard(); };
-
             var lblDate = new Label
             {
                 Text = DateTime.Now.ToString("ddd, MMM dd, yyyy"),
                 Dock = DockStyle.Right,
                 Width = 180,
+                Padding = new Padding(0, 0, 16, 0),
                 TextAlign = ContentAlignment.MiddleRight,
                 ForeColor = _textMuted,
                 Font = new Font("Segoe UI", 9f)
@@ -251,9 +251,26 @@ namespace YkuratMotorShop
 
             _topBar.Controls.Add(_lblBreadcrumb);
             _topBar.Controls.Add(lblDate);
-            _topBar.Controls.Add(btnRefresh);
 
-            // 3. Main Dark Content Container
+            if (Session.IsAdmin)
+            {
+                var btnRefresh = new Button
+                {
+                    Text = "↻ Refresh",
+                    Dock = DockStyle.Right,
+                    Width = 100,
+                    FlatStyle = FlatStyle.Flat,
+                    BackColor = _bgPanel,
+                    ForeColor = _textMuted,
+                    Font = new Font("Segoe UI", 9f, FontStyle.Bold),
+                    Cursor = Cursors.Hand
+                };
+                btnRefresh.FlatAppearance.BorderSize = 0;
+                btnRefresh.FlatAppearance.MouseOverBackColor = _bgCard;
+                btnRefresh.Click += (_, _) => { if (_activeChild == null) ShowDashboard(); };
+                _topBar.Controls.Add(btnRefresh);
+            }
+
             _contentPanel = new Panel
             {
                 Dock = DockStyle.Fill,
@@ -323,6 +340,14 @@ namespace YkuratMotorShop
 
         private void OpenChildForm(Form child, string breadcrumb)
         {
+            if (!Session.IsAdmin && child is ProductsForm)
+            {
+                child.Dispose();
+                MessageBox.Show("Access denied. Only Administrators can manage Inventory.",
+                    "Restricted Access", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
             ClearContent();
             _lblBreadcrumb.Text = breadcrumb;
 
@@ -338,13 +363,17 @@ namespace YkuratMotorShop
                 ApplyDarkThemeRecursive(child);
         }
 
-        // ==================== DARK EXECUTIVE DASHBOARD ====================
         private void ShowDashboard()
         {
+            if (!Session.IsAdmin)
+            {
+                OpenChildForm(new PosForm(), "Cashier  /  POS & Checkout");
+                return;
+            }
+
             ClearContent();
             _lblBreadcrumb.Text = "Dashboard  /  Overview";
 
-            // Main 2-Column Layout: Left Analytics (74%) + Right Notifications/Top Sales (26%)
             var outer = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
@@ -355,7 +384,6 @@ namespace YkuratMotorShop
             outer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 73));
             outer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 27));
 
-            // ---- LEFT COLUMN: Title + 4 KPI Cards + Crimson Line Chart + Recent Sales ----
             var leftGrid = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
@@ -378,7 +406,6 @@ namespace YkuratMotorShop
                 TextAlign = ContentAlignment.MiddleLeft
             }, 0, 0);
 
-            // Row 1: 4 Dark KPI Cards
             var kpiRow = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
@@ -403,10 +430,8 @@ namespace YkuratMotorShop
             kpiRow.Controls.Add(CreateGaugeKpiCard("Stock Health", stockHealthPct, $"{totalProducts - lowStockCount}/{totalProducts} healthy"), 2, 0);
             kpiRow.Controls.Add(CreateSparklineKpiCard("Active Products", totalProducts.ToString(), $"{lowStockCount} low-stock alerts", new[] { 20, 25, 28, 30, 34, 38, 42 }), 3, 0);
 
-            // Row 2: Crimson Sales Overview Chart (Last 7 Days)
             var chartCard = CreateSalesChartCard();
 
-            // Row 3: Recent POS Transactions Dark Table
             DataTable recentSales = SafeTable(@"
                 SELECT TOP 8
                     CONCAT('SALE-', RIGHT('00000' + CAST(s.SaleId AS VARCHAR(10)), 5)) AS Receipt,
@@ -424,7 +449,6 @@ namespace YkuratMotorShop
             leftGrid.Controls.Add(chartCard, 0, 2);
             leftGrid.Controls.Add(recentCard, 0, 3);
 
-            // ---- RIGHT COLUMN: Notifications + Top Performing Products + Quick POS Button ----
             var rightPanel = BuildRightInsightsPanel();
 
             outer.Controls.Add(leftGrid, 0, 0);
@@ -441,7 +465,6 @@ namespace YkuratMotorShop
                 g.SmoothingMode = SmoothingMode.AntiAlias;
                 g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
 
-                // Mini crimson sparkline along the bottom
                 if (sparkPoints.Length > 1)
                 {
                     int left = 14, right = card.Width - 14;
@@ -550,7 +573,6 @@ namespace YkuratMotorShop
 
         private Panel CreateSalesChartCard()
         {
-            // Fetch last 7 days revenue from dbo.Sales
             var dayLabels = new string[7];
             var dayValues = new decimal[7];
             var map = new Dictionary<DateTime, decimal>();
@@ -589,7 +611,6 @@ namespace YkuratMotorShop
 
                 decimal maxVal = Math.Max(500m, dayValues.Max() * 1.2m);
 
-                // Horizontal faint grid lines + Y-axis labels
                 using (var gridPen = new Pen(Color.FromArgb(36, 30, 33), 1))
                 using (var axisFont = new Font("Segoe UI", 8f))
                 {
@@ -603,7 +624,6 @@ namespace YkuratMotorShop
                     }
                 }
 
-                // Plot points
                 var pts = new PointF[7];
                 for (int i = 0; i < 7; i++)
                 {
@@ -617,7 +637,6 @@ namespace YkuratMotorShop
                         _textMuted, TextFormatFlags.HorizontalCenter);
                 }
 
-                // Crimson soft vertical gradient fill under curve
                 using (var fillPath = new GraphicsPath())
                 {
                     fillPath.AddCurve(pts, 0.35f);
@@ -630,7 +649,6 @@ namespace YkuratMotorShop
                     g.FillPath(fillBrush, fillPath);
                 }
 
-                // Crimson curve line + glowing dots
                 using (var linePen = new Pen(_crimson, 2.5f))
                     g.DrawCurve(linePen, pts, 0.35f);
 
@@ -705,7 +723,6 @@ namespace YkuratMotorShop
             panel.BackColor = _bgPanel;
             panel.Padding = new Padding(16);
 
-            // Bottom Quick Action Button
             var btnQuickPos = new Button
             {
                 Text = "+  New POS Sale  →",
@@ -733,7 +750,6 @@ namespace YkuratMotorShop
 
             int y = 4;
 
-            // Section 1: Notifications (Live Low Stock Alerts)
             scroll.Controls.Add(new Label
             {
                 Text = "Notifications",
@@ -764,7 +780,6 @@ namespace YkuratMotorShop
 
             y += 16;
 
-            // Section 2: Top Performing Products
             scroll.Controls.Add(new Label
             {
                 Text = "Top Selling Products",
@@ -870,10 +885,6 @@ namespace YkuratMotorShop
             return card;
         }
 
-        /// <summary>
-        /// Applies cohesive Dark Obsidian + Crimson styling to ProductsForm & CustomersForm
-        /// WITHOUT modifying Dock/Anchor layout.
-        /// </summary>
         private void ApplyDarkThemeRecursive(Control parent)
         {
             parent.BackColor = _bgCanvas;
@@ -1013,47 +1024,3 @@ namespace YkuratMotorShop
         }
     }
 }
-=======
-    /// <summary>Main window with a menu. Each screen opens as a child window.</summary>
-    public class MainForm : Form
-    {
-        private readonly MenuStrip menu = new MenuStrip();
-
-        public MainForm()
-        {
-            Text = "YkuratMotorShop - " + Session.FullName + " (" + Session.Role + ")";
-            WindowState = FormWindowState.Maximized;
-            IsMdiContainer = true;
-
-            var miProducts = new ToolStripMenuItem("Products");
-            miProducts.Click += (s, e) => ShowChild<ProductsForm>();
-            miProducts.Enabled = Session.IsAdmin; // Admin only
-
-            var miCustomers = new ToolStripMenuItem("Customers");
-            miCustomers.Click += (s, e) => ShowChild<CustomersForm>();
-
-            var miPos = new ToolStripMenuItem("POS / Sales");
-            miPos.Click += (s, e) => MessageBox.Show("POS screen: coming soon.");
-
-            var miExit = new ToolStripMenuItem("Logout / Exit");
-            miExit.Click += (s, e) => Close();
-
-            menu.Items.AddRange(new ToolStripItem[] { miPos, miProducts, miCustomers, miExit });
-            MainMenuStrip = menu;
-            Controls.Add(menu);
-        }
-
-        /// <summary>Opens a screen once; if already open, just brings it forward.</summary>
-        private void ShowChild<CustomerForm>() where CustomerForm : Form, new()
-        {
-            foreach (Form f in MdiChildren)
-            {
-                if (f is CustomerForm) { f.Activate(); return; }
-            }
-            var child = new CustomerForm();
-            child.MdiParent = this;
-            child.Show();
-        }
-    }
-}
->>>>>>> 7f7f7a052315859f3b95432733e128ad3ccc0346

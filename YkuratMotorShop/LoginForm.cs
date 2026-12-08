@@ -1,11 +1,7 @@
 using System;
-<<<<<<< HEAD
 using System.Data;
 using System.Drawing;
 using System.Drawing.Drawing2D;
-=======
-using System.Drawing;
->>>>>>> 7f7f7a052315859f3b95432733e128ad3ccc0346
 using System.Windows.Forms;
 using Microsoft.Data.SqlClient;
 
@@ -13,7 +9,6 @@ namespace YkuratMotorShop
 {
     public class LoginForm : Form
     {
-<<<<<<< HEAD
         private Point? _dragStart;
         private TextBox _txtUsername = null!;
         private TextBox _txtPassword = null!;
@@ -23,16 +18,10 @@ namespace YkuratMotorShop
         private readonly Color _bgDark = Color.FromArgb(18, 11, 12);
         private readonly Color _crimsonBright = Color.FromArgb(224, 34, 42);
         private readonly Color _crimsonDeep = Color.FromArgb(108, 12, 18);
-=======
-        private readonly TextBox txtUsername = new TextBox();
-        private readonly TextBox txtPassword = new TextBox();
-        private readonly Button btnLogin = new Button();
->>>>>>> 7f7f7a052315859f3b95432733e128ad3ccc0346
 
         public LoginForm()
         {
             Text = "YkuratMotorShop - Login";
-<<<<<<< HEAD
             AutoScaleMode = AutoScaleMode.None;
             Size = new Size(820, 480);
             StartPosition = FormStartPosition.CenterScreen;
@@ -53,7 +42,6 @@ namespace YkuratMotorShop
 
         private void BuildUI()
         {
-            // Close button (top-right)
             var btnClose = new Button
             {
                 Text = "✕",
@@ -70,7 +58,6 @@ namespace YkuratMotorShop
             btnClose.Click += (_, _) => { DialogResult = DialogResult.Cancel; Close(); };
             Controls.Add(btnClose);
 
-            // Left Side: "Login" Header
             Controls.Add(new Label
             {
                 Text = "Login",
@@ -82,7 +69,6 @@ namespace YkuratMotorShop
                 Font = new Font("Segoe UI", 22, FontStyle.Bold)
             });
 
-            // Username Field
             Controls.Add(new Label
             {
                 Text = "Username",
@@ -112,7 +98,6 @@ namespace YkuratMotorShop
             };
             Controls.Add(_txtUsername);
 
-            // Password Field
             Controls.Add(new Label
             {
                 Text = "Password",
@@ -143,7 +128,6 @@ namespace YkuratMotorShop
             };
             Controls.Add(_txtPassword);
 
-            // Show / Hide password toggle
             var lblToggle = new Label
             {
                 Text = "Show",
@@ -162,7 +146,6 @@ namespace YkuratMotorShop
             };
             Controls.Add(lblToggle);
 
-            // Error label
             _lblError = new Label
             {
                 Text = "",
@@ -175,7 +158,6 @@ namespace YkuratMotorShop
             };
             Controls.Add(_lblError);
 
-            // Pill-shaped Gradient Login Button
             var btnLogin = new Button
             {
                 Text = "Login",
@@ -204,7 +186,6 @@ namespace YkuratMotorShop
             btnLogin.Click += (_, _) => HandleLogin();
             Controls.Add(btnLogin);
 
-            // Back to Landing Link
             var lblBack = new Label
             {
                 Text = "← Back to Landing Page",
@@ -219,7 +200,6 @@ namespace YkuratMotorShop
             lblBack.Click += (_, _) => { DialogResult = DialogResult.Retry; Close(); };
             Controls.Add(lblBack);
 
-            // Right Side: WELCOME BACK! (fits cleanly on 1 line)
             Controls.Add(new Label
             {
                 Text = "WELCOME BACK!",
@@ -251,50 +231,11 @@ namespace YkuratMotorShop
             if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(password))
             {
                 _lblError.Text = "Please enter both username and password.";
-=======
-            ClientSize = new Size(340, 230);
-            StartPosition = FormStartPosition.CenterScreen;
-            FormBorderStyle = FormBorderStyle.FixedDialog;
-            MaximizeBox = false;
-            MinimizeBox = false;
-
-            var title = new Label
-            {
-                Text = "YkuratMotorShop",
-                Font = new Font("Segoe UI", 16, FontStyle.Bold),
-                AutoSize = true,
-                Location = new Point(20, 15)
-            };
-            var lblUser = new Label { Text = "Username", AutoSize = true, Location = new Point(20, 65) };
-            txtUsername.Location = new Point(20, 85);
-            txtUsername.Width = 300;
-
-            var lblPass = new Label { Text = "Password", AutoSize = true, Location = new Point(20, 120) };
-            txtPassword.Location = new Point(20, 140);
-            txtPassword.Width = 300;
-            txtPassword.UseSystemPasswordChar = true;
-
-            btnLogin.Text = "Login";
-            btnLogin.Location = new Point(20, 180);
-            btnLogin.Size = new Size(300, 32);
-            btnLogin.Click += btnLogin_Click;
-
-            Controls.AddRange(new Control[] { title, lblUser, txtUsername, lblPass, txtPassword, btnLogin });
-            AcceptButton = btnLogin; // Enter key = Login
-        }
-
-        private void btnLogin_Click(object? sender, EventArgs e)
-        {
-            if (string.IsNullOrWhiteSpace(txtUsername.Text) || string.IsNullOrEmpty(txtPassword.Text))
-            {
-                MessageBox.Show("Please enter your username and password.");
->>>>>>> 7f7f7a052315859f3b95432733e128ad3ccc0346
                 return;
             }
 
             try
             {
-<<<<<<< HEAD
                 DataTable dt = DbHelper.GetTable(
                     "SELECT TOP 1 * FROM Users WHERE Username = @u",
                     new SqlParameter("@u", username));
@@ -307,7 +248,6 @@ namespace YkuratMotorShop
 
                 DataRow row = dt.Rows[0];
 
-                // Supports either PasswordHash or Password column name
                 string colName = dt.Columns.Contains("PasswordHash") ? "PasswordHash" : "Password";
                 string stored = (row[colName]?.ToString() ?? "").Trim();
                 string hashedInput = PasswordHelper.Hash(password);
@@ -318,7 +258,7 @@ namespace YkuratMotorShop
 
                 if (!passwordMatches)
                 {
-                    _lblError.Text = "Incorrect password. Try your seeded password.";
+                    _lblError.Text = "Incorrect password.";
                     return;
                 }
 
@@ -347,7 +287,6 @@ namespace YkuratMotorShop
             var g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
 
-            // 1. Diagonal Crimson Gradient on the Right Half
             Point[] diagonalPoly =
             {
                 new Point(340, 0),
@@ -364,14 +303,12 @@ namespace YkuratMotorShop
             using (var divPen = new Pen(Color.FromArgb(255, 80, 80), 1.5f))
                 g.DrawLine(divPen, 340, 0, 580, Height);
 
-            // 2. White Underlines under Username & Password TextBoxes
             using (var linePen = new Pen(Color.FromArgb(180, 255, 255, 255), 1.3f))
             {
                 g.DrawLine(linePen, 55, 180, 325, 180);
                 g.DrawLine(linePen, 55, 262, 325, 262);
             }
 
-            // 3. Glowing Crimson Outer Rounded Border
             using var outerPath = CreateRoundedPath(new Rectangle(1, 1, Width - 3, Height - 3), 18);
             using var glowPen = new Pen(Color.FromArgb(90, 255, 50, 50), 6f);
             using var crispPen = new Pen(Color.FromArgb(255, 70, 70), 2f);
@@ -399,35 +336,3 @@ namespace YkuratMotorShop
         }
     }
 }
-=======
-                string hash = PasswordHelper.Hash(txtPassword.Text);
-                var dt = DbHelper.GetTable(
-                    "SELECT UserId, FullName, Role FROM Users " +
-                    "WHERE Username=@u AND PasswordHash=@p AND IsActive=1",
-                    new SqlParameter("@u", txtUsername.Text.Trim()),
-                    new SqlParameter("@p", hash));
-
-                if (dt.Rows.Count == 1)
-                {
-                    Session.UserId = Convert.ToInt32(dt.Rows[0]["UserId"]);
-                    Session.FullName = dt.Rows[0]["FullName"].ToString() ?? "";
-                    Session.Role = dt.Rows[0]["Role"].ToString() ?? "";
-                    DialogResult = DialogResult.OK;
-                    Close();
-                }
-                else
-                {
-                    MessageBox.Show("Wrong username or password.", "Login failed",
-                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    txtPassword.Clear();
-                    txtPassword.Focus();
-                }
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Database error:\n" + ex.Message);
-            }
-        }
-    }
-}
->>>>>>> 7f7f7a052315859f3b95432733e128ad3ccc0346
