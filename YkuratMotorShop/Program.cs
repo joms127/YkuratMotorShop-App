@@ -1,15 +1,29 @@
-namespace YkuratMotorShop;
+using System;
+using System.Windows.Forms;
 
-static class Program
+namespace YkuratMotorShop
 {
-    [STAThread]
-    static void Main()
+    static class Program
     {
-        ApplicationConfiguration.Initialize();
-        if (DbHelper.CanConnect(out string error))
-            MessageBox.Show("Connected to YkuratMotorShopDB!");
-        else
-            MessageBox.Show("Connection failed:\n" + error);
-        Application.Run(new Form1());
+        [STAThread]
+        static void Main()
+        {
+            ApplicationConfiguration.Initialize();
+
+            // Stop early with a clear message if the database is unreachable.
+            if (!DbHelper.CanConnect(out string? error))
+            {
+                MessageBox.Show("Cannot connect to the database:\n\n" + error,
+                    "YkuratMotorShop", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            using (var login = new LoginForm())
+            {
+                if (login.ShowDialog() != DialogResult.OK) return; // closed or cancelled
+            }
+
+            Application.Run(new MainForm());
+        }
     }
 }
