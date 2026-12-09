@@ -3,12 +3,24 @@ using System.Windows.Forms;
 
 namespace YkuratMotorShop
 {
+
     internal static class Program
+
     {
         [STAThread]
-        static void Main()
+        static void Main(string[] args)
         {
+            // Used by the installer: create the database, show no windows, then exit.
+            if (args.Length > 0 && args[0] == "--init-db")
+            {
+                try { DbHelper.EnsureDatabase(); }
+                catch { Environment.ExitCode = 1; }
+                return;
+            }
+
             ApplicationConfiguration.Initialize();
+
+            // (the rest stays exactly as you have it)
 
             // Stop early with a clear message if the database is unreachable.
             if (!DbHelper.CanConnect(out string? error))

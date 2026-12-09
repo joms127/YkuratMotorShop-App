@@ -416,11 +416,11 @@ namespace YkuratMotorShop
             for (int i = 0; i < 4; i++)
                 kpiRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25));
 
-            decimal totalSalesAmt = SafeDecimal("SELECT ISNULL(SUM(TotalAmount), 0) FROM dbo.Sales");
-            decimal todaySalesAmt = SafeDecimal("SELECT ISNULL(SUM(TotalAmount), 0) FROM dbo.Sales WHERE CAST(SaleDate AS DATE) = CAST(GETDATE() AS DATE)");
-            int totalProducts = SafeInt("SELECT COUNT(*) FROM dbo.Products WHERE IsActive = 1");
-            int lowStockCount = SafeInt("SELECT COUNT(*) FROM dbo.vw_LowStock");
-            int totalOrders = SafeInt("SELECT COUNT(*) FROM dbo.Sales");
+            decimal totalSalesAmt = SafeDecimal("SELECT ISNULL(SUM(TotalAmount), 0) FROM Sales");
+            decimal todaySalesAmt = SafeDecimal("SELECT ISNULL(SUM(TotalAmount), 0) FROM Sales WHERE CAST(SaleDate AS DATE) = CAST(GETDATE() AS DATE)");
+            int totalProducts = SafeInt("SELECT COUNT(*) FROM Products WHERE IsActive = 1");
+            int lowStockCount = SafeInt("SELECT COUNT(*) FROM vw_LowStock");
+            int totalOrders = SafeInt("SELECT COUNT(*) FROM Sales");
             int stockHealthPct = totalProducts > 0
                 ? Math.Clamp((int)Math.Round((totalProducts - lowStockCount) * 100.0 / totalProducts), 0, 100)
                 : 100;
@@ -439,8 +439,8 @@ namespace YkuratMotorShop
                     s.PaymentMethod AS Payment,
                     s.TotalAmount AS Total,
                     FORMAT(s.SaleDate, 'MMM dd, hh:mm tt') AS Time
-                FROM dbo.Sales s
-                LEFT JOIN dbo.Customers c ON c.CustomerId = s.CustomerId
+                FROM Sales s
+                LEFT JOIN Customers c ON c.CustomerId = s.CustomerId
                 ORDER BY s.SaleDate DESC");
 
             var recentCard = CreateDarkTableCard("Recent POS Sales", recentSales, "Total");
@@ -579,7 +579,7 @@ namespace YkuratMotorShop
 
             DataTable dt = SafeTable(@"
                 SELECT CAST(SaleDate AS DATE) AS SaleDay, ISNULL(SUM(TotalAmount), 0) AS Total
-                FROM dbo.Sales
+                FROM Sales
                 WHERE SaleDate >= DATEADD(DAY, -6, CAST(GETDATE() AS DATE))
                 GROUP BY CAST(SaleDate AS DATE)");
 
@@ -760,7 +760,7 @@ namespace YkuratMotorShop
             });
             y += 34;
 
-            DataTable lowStock = SafeTable("SELECT TOP 4 ProductName, StockQty, ReorderLevel FROM dbo.vw_LowStock ORDER BY StockQty ASC");
+            DataTable lowStock = SafeTable("SELECT TOP 4 ProductName, StockQty, ReorderLevel FROM vw_LowStock ORDER BY StockQty ASC");
             if (lowStock.Rows.Count == 0)
             {
                 scroll.Controls.Add(CreateNotificationItem("✓", Color.FromArgb(22, 163, 74),
@@ -792,8 +792,8 @@ namespace YkuratMotorShop
 
             DataTable topItems = SafeTable(@"
                 SELECT TOP 4 p.ProductName, SUM(si.Quantity) AS QtySold, SUM(si.LineTotal) AS Revenue
-                FROM dbo.SaleItems si
-                JOIN dbo.Products p ON p.ProductId = si.ProductId
+                FROM SaleItems si
+                JOIN Products p ON p.ProductId = si.ProductId
                 GROUP BY p.ProductName
                 ORDER BY Revenue DESC");
 

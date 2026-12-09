@@ -2,7 +2,7 @@ using System;
 using System.Data;
 using System.Drawing;
 using System.Windows.Forms;
-using Microsoft.Data.SqlClient;
+using Microsoft.Data.Sqlite;
 
 namespace YkuratMotorShop
 {
@@ -117,7 +117,7 @@ namespace YkuratMotorShop
                     "FROM Products p JOIN Categories c ON c.CategoryId = p.CategoryId " +
                     "WHERE p.IsActive = 1 AND (p.ProductName LIKE @s OR p.SKU LIKE @s) " +
                     "ORDER BY p.ProductName",
-                    new SqlParameter("@s", "%" + txtSearch.Text.Trim() + "%"));
+                    new SqliteParameter("@s", "%" + txtSearch.Text.Trim() + "%"));
 
                 dgv.DataSource = dt;
                 dgv.Columns["ProductId"]!.Visible = false;
@@ -158,13 +158,9 @@ namespace YkuratMotorShop
                 ClearFields();
                 LoadProducts();
             }
-            catch (SqlException ex) when (ex.Number == 2627 || ex.Number == 2601)
+            catch (SqliteException ex) when (ex.SqliteErrorCode == 19 && ex.Message.Contains("UNIQUE"))
             {
                 MessageBox.Show("That SKU already exists. Use a different SKU.");
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Could not add product:\n" + ex.Message);
             }
         }
 
@@ -176,7 +172,7 @@ namespace YkuratMotorShop
             {
                 var ps = Params(cost, price, stock, reorder);
                 Array.Resize(ref ps, ps.Length + 1);
-                ps[ps.Length - 1] = new SqlParameter("@id", selectedId);
+                ps[ps.Length - 1] = new SqliteParameter("@id", selectedId);
 
                 DbHelper.Execute(
                     "UPDATE Products SET SKU=@sku, ProductName=@name, CategoryId=@cat, Brand=@brand, " +
@@ -186,7 +182,7 @@ namespace YkuratMotorShop
                 ClearFields();
                 LoadProducts();
             }
-            catch (SqlException ex) when (ex.Number == 2627 || ex.Number == 2601)
+            catch (SqliteException ex) when (ex.SqliteErrorCode == 19)
             {
                 MessageBox.Show("That SKU already exists. Use a different SKU.");
             }
@@ -204,7 +200,7 @@ namespace YkuratMotorShop
             try
             {
                 DbHelper.Execute("UPDATE Products SET IsActive = 0 WHERE ProductId=@id",
-                    new SqlParameter("@id", selectedId));
+                    new SqliteParameter("@id", selectedId));
                 ClearFields();
                 LoadProducts();
             }
@@ -215,18 +211,18 @@ namespace YkuratMotorShop
         }
 
         // ---------- HELPERS ----------
-        private SqlParameter[] Params(decimal cost, decimal price, int stock, int reorder)
+        private SqliteParameter[] Params(decimal cost, decimal price, int stock, int reorder)
         {
             return new[]
             {
-                new SqlParameter("@sku", txtSku.Text.Trim()),
-                new SqlParameter("@name", txtName.Text.Trim()),
-                new SqlParameter("@cat", cboCategory.SelectedValue),
-                new SqlParameter("@brand", string.IsNullOrWhiteSpace(txtBrand.Text) ? DBNull.Value : txtBrand.Text.Trim()),
-                new SqlParameter("@cost", cost),
-                new SqlParameter("@price", price),
-                new SqlParameter("@stock", stock),
-                new SqlParameter("@reorder", reorder)
+                new SqliteParameter("@sku", txtSku.Text.Trim()),
+                new SqliteParameter("@name", txtName.Text.Trim()),
+                new SqliteParameter("@cat", cboCategory.SelectedValue),
+                new SqliteParameter("@brand", string.IsNullOrWhiteSpace(txtBrand.Text) ? DBNull.Value : txtBrand.Text.Trim()),
+                new SqliteParameter("@cost", cost),
+                new SqliteParameter("@price", price),
+                new SqliteParameter("@stock", stock),
+                new SqliteParameter("@reorder", reorder)
             };
         }
 

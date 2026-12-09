@@ -3,7 +3,7 @@ using System.Data;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
-using Microsoft.Data.SqlClient;
+using Microsoft.Data.Sqlite;
 
 namespace YkuratMotorShop
 {
@@ -236,37 +236,21 @@ namespace YkuratMotorShop
 
             try
             {
+                // The query already checks the username, the hashed password
+                // and that the account is active. If a row comes back, the login is valid.
                 DataTable dt = DbHelper.GetTable(
-                    "SELECT TOP 1 * FROM Users WHERE Username = @u",
-                    new SqlParameter("@u", username));
+                    "SELECT UserId, FullName, Role FROM Users " +
+                    "WHERE Username=@u AND PasswordHash=@p AND IsActive=1 LIMIT 1",
+                    new SqliteParameter("@u", username),
+                    new SqliteParameter("@p", PasswordHelper.Hash(password)));
 
                 if (dt.Rows.Count == 0)
                 {
-                    _lblError.Text = "Username not found.";
+                    _lblError.Text = "Invalid username or password.";
                     return;
                 }
 
                 DataRow row = dt.Rows[0];
-
-                string colName = dt.Columns.Contains("PasswordHash") ? "PasswordHash" : "Password";
-                string stored = (row[colName]?.ToString() ?? "").Trim();
-                string hashedInput = PasswordHelper.Hash(password);
-
-                bool passwordMatches =
-                    string.Equals(stored, hashedInput, StringComparison.OrdinalIgnoreCase) ||
-                    stored == password;
-
-                if (!passwordMatches)
-                {
-                    _lblError.Text = "Incorrect password.";
-                    return;
-                }
-
-                if (dt.Columns.Contains("IsActive") && !Convert.ToBoolean(row["IsActive"]))
-                {
-                    _lblError.Text = "This account is deactivated.";
-                    return;
-                }
 
                 Session.UserId = Convert.ToInt32(row["UserId"]);
                 Session.FullName = row["FullName"]?.ToString() ?? username;

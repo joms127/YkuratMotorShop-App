@@ -7,7 +7,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Windows.Forms;
-using Microsoft.Data.SqlClient;
+using Microsoft.Data.Sqlite;
 
 namespace YkuratMotorShop
 {
@@ -496,7 +496,7 @@ namespace YkuratMotorShop
             _cboCategory.Items.Clear();
             _cboCategory.Items.Add(new LookupItem { Id = null, Name = "All Categories" });
 
-            DataTable dt = DbHelper.GetTable("SELECT CategoryId, CategoryName FROM dbo.Categories ORDER BY CategoryName");
+            DataTable dt = DbHelper.GetTable("SELECT CategoryId, CategoryName FROM Categories ORDER BY CategoryName");
             foreach (DataRow row in dt.Rows)
             {
                 _cboCategory.Items.Add(new LookupItem
@@ -513,7 +513,7 @@ namespace YkuratMotorShop
             _cboCustomer.Items.Clear();
             _cboCustomer.Items.Add(new LookupItem { Id = null, Name = "Walk-In Customer" });
 
-            DataTable dt = DbHelper.GetTable("SELECT CustomerId, FullName, PlateNo FROM dbo.Customers ORDER BY FullName");
+            DataTable dt = DbHelper.GetTable("SELECT CustomerId, FullName, PlateNo FROM Customers ORDER BY FullName");
             foreach (DataRow row in dt.Rows)
             {
                 string plate = row["PlateNo"]?.ToString() ?? "";
@@ -537,16 +537,16 @@ namespace YkuratMotorShop
 
             string sql = @"
                 SELECT p.ProductId, p.SKU, p.ProductName, p.Brand, p.UnitPrice, p.StockQty
-                FROM dbo.Products p
+                FROM Products p
                 WHERE p.IsActive = 1
                   AND (@catId IS NULL OR p.CategoryId = @catId)
-                  AND (@search = '' OR p.SKU LIKE @like OR p.ProductName LIKE @like OR ISNULL(p.Brand, '') LIKE @like)
+                  AND (@search = '' OR p.SKU LIKE @like OR p.ProductName LIKE @like OR IFNULL(p.Brand, '') LIKE @like)
                 ORDER BY p.ProductName";
 
             DataTable dt = DbHelper.GetTable(sql,
-                new SqlParameter("@catId", (object?)catId ?? DBNull.Value),
-                new SqlParameter("@search", search),
-                new SqlParameter("@like", $"%{search}%"));
+                new SqliteParameter("@catId", (object?)catId ?? DBNull.Value),
+                new SqliteParameter("@search", search),
+                new SqliteParameter("@like", $"%{search}%"));
 
             _dgvProducts.DataSource = dt;
 
@@ -702,10 +702,10 @@ namespace YkuratMotorShop
 
             try
             {
-                using (var cmdSale = new SqlCommand(@"
-                    INSERT INTO dbo.Sales (CustomerId, UserId, Discount, TotalAmount, AmountPaid, ChangeAmount, PaymentMethod)
-                    OUTPUT INSERTED.SaleId
-                    VALUES (@CustomerId, @UserId, @Discount, @TotalAmount, @AmountPaid, @ChangeAmount, @PaymentMethod);", conn, tx))
+                using (var cmdSale = new SqliteCommand(@"
+                    INSERT INTO Sales (CustomerId, UserId, Discount, TotalAmount, AmountPaid, ChangeAmount, PaymentMethod)
+                    VALUES (@CustomerId, @UserId, @Discount, @TotalAmount, @AmountPaid, @ChangeAmount, @PaymentMethod)
+                    RETURNING SaleId;", conn, tx))
                 {
                     cmdSale.Parameters.AddWithValue("@CustomerId", (object?)customerId ?? DBNull.Value);
                     cmdSale.Parameters.AddWithValue("@UserId", Session.UserId > 0 ? Session.UserId : 1);
@@ -720,8 +720,8 @@ namespace YkuratMotorShop
 
                 foreach (var item in _cart)
                 {
-                    using (var cmdStock = new SqlCommand(@"
-                        UPDATE dbo.Products
+                    using (var cmdStock = new SqliteCommand(@"
+                        UPDATE Products
                         SET StockQty = StockQty - @Qty
                         WHERE ProductId = @ProductId AND StockQty >= @Qty;", conn, tx))
                     {
@@ -733,8 +733,8 @@ namespace YkuratMotorShop
                             throw new InvalidOperationException($"Insufficient stock for '{item.ProductName}'. Transaction rolled back.");
                     }
 
-                    using (var cmdItem = new SqlCommand(@"
-                        INSERT INTO dbo.SaleItems (SaleId, ProductId, Quantity, UnitPrice)
+                    using (var cmdItem = new SqliteCommand(@"
+                        INSERT INTO SaleItems (SaleId, ProductId, Quantity, UnitPrice)
                         VALUES (@SaleId, @ProductId, @Quantity, @UnitPrice);", conn, tx))
                     {
                         cmdItem.Parameters.AddWithValue("@SaleId", newSaleId);

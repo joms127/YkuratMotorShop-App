@@ -2,7 +2,7 @@
 using System.Data;
 using System.Drawing;
 using System.Windows.Forms;
-using Microsoft.Data.SqlClient;
+using Microsoft.Data.Sqlite;
 
 namespace YkuratMotorShop
 {
@@ -100,7 +100,7 @@ namespace YkuratMotorShop
                     "FROM Customers " +
                     "WHERE FullName LIKE @s OR ContactNo LIKE @s OR PlateNo LIKE @s " +
                     "ORDER BY FullName",
-                    new SqlParameter("@s", "%" + txtSearch.Text.Trim() + "%"));
+                    new SqliteParameter("@s", "%" + txtSearch.Text.Trim() + "%"));
 
                 dgv.DataSource = dt;
                 dgv.Columns["CustomerId"]!.Visible = false;
@@ -151,7 +151,7 @@ namespace YkuratMotorShop
             {
                 var ps = Params();
                 Array.Resize(ref ps, ps.Length + 1);
-                ps[ps.Length - 1] = new SqlParameter("@id", selectedId);
+                ps[ps.Length - 1] = new SqliteParameter("@id", selectedId);
 
                 DbHelper.Execute(
                     "UPDATE Customers SET FullName=@name, ContactNo=@contact, Address=@address, " +
@@ -174,11 +174,11 @@ namespace YkuratMotorShop
             try
             {
                 DbHelper.Execute("DELETE FROM Customers WHERE CustomerId=@id",
-                    new SqlParameter("@id", selectedId));
+                    new SqliteParameter("@id", selectedId));
                 ClearFields();
                 LoadCustomers();
             }
-            catch (SqlException ex) when (ex.Number == 547) // foreign key violation
+            catch (SqliteException ex) when (ex.SqliteErrorCode == 19) // foreign key violation
             {
                 MessageBox.Show("This customer has sales records, so they can't be deleted.");
             }
@@ -189,15 +189,15 @@ namespace YkuratMotorShop
         }
 
         // ---------- HELPERS ----------
-        private SqlParameter[] Params()
+        private SqliteParameter[] Params()
         {
             return new[]
             {
-                new SqlParameter("@name", txtName.Text.Trim()),
-                new SqlParameter("@contact", OrNull(txtContact.Text)),
-                new SqlParameter("@address", OrNull(txtAddress.Text)),
-                new SqlParameter("@model", OrNull(txtModel.Text)),
-                new SqlParameter("@plate", OrNull(txtPlate.Text))
+                new SqliteParameter("@name", txtName.Text.Trim()),
+                new SqliteParameter("@contact", OrNull(txtContact.Text)),
+                new SqliteParameter("@address", OrNull(txtAddress.Text)),
+                new SqliteParameter("@model", OrNull(txtModel.Text)),
+                new SqliteParameter("@plate", OrNull(txtPlate.Text))
             };
         }
 
